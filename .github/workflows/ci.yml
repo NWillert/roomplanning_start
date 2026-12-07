@@ -1,0 +1,95 @@
+name: CI
+
+on: push
+
+jobs:
+  test_html:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Validate room_planning.html
+        run: |
+          HTTP_STATUS=$(curl -sS \
+            -H "User-Agent: Mozilla/5.0 (compatible; GitHubActions-Validator/1.0)" \
+            -H "Content-Type: text/html; charset=utf-8" \
+            --data-binary @room_planning.html \
+            "https://validator.w3.org/nu/?out=json" \
+            -o validation_result.json \
+            -w "%{http_code}")
+
+          if [ "$HTTP_STATUS" -ne 200 ]; then
+            echo "validator.w3.org returned HTTP $HTTP_STATUS, falling back to html5.validator.nu..."
+            HTTP_STATUS=$(curl -sS \
+              -H "User-Agent: Mozilla/5.0 (compatible; GitHubActions-Validator/1.0)" \
+              -H "Content-Type: text/html; charset=utf-8" \
+              --data-binary @room_planning.html \
+              "https://html5.validator.nu/?out=json" \
+              -o validation_result.json \
+              -w "%{http_code}")
+          fi
+
+          echo "HTTP Status: $HTTP_STATUS"
+          cat validation_result.json
+
+          if [ "$HTTP_STATUS" -ne 200 ]; then
+            echo "Validator request failed with HTTP $HTTP_STATUS"
+            exit 1
+          fi
+
+          if grep -Eq '"type":[[:space:]]*"error"' validation_result.json; then
+            echo "HTML validation failed: errors found in room_planning.html"
+            exit 1
+          fi
+
+  test_js:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Validate script.js
+        run: |
+          curl -sS -X POST \
+            -H "User-Agent: Mozilla/5.0" \
+            --data-urlencode "input@script.js" \
+            "https://www.toptal.com/developers/javascript-minifier/api/raw" \
+            -o js_result.txt
+
+          if [ ! -s js_result.txt ]; then
+            echo "Error: Empty response from JavaScript minifier API"
+            exit 1
+          fi
+
+          if grep -Eq '"errors"[[:space:]]*:' js_result.txt; then
+            echo "JavaScript validation failed:"
+            cat js_result.txt
+            exit 1
+          fi
+
+          echo "JavaScript validation succeeded."
+
+  build:
+    needs: [test_html, test_js]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build project
+        run: |
+          mkdir -p build/test_data
+          cp room_planning.html base.css build/
+          cp test.json build/test_data/
+          curl -sSf -X POST \
+            -H "User-Agent: Mozilla/5.0" \
+            --data-urlencode "input@script.js" \
+            "https://www.toptal.com/developers/javascript-minifier/api/raw" \
+            -o build/script.js
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: build
+          path: build/
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: echo "A"
