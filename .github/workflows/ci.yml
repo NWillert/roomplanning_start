@@ -34,14 +34,47 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - run: echo "A"
+      - name: Validate script.js
+        run: |
+          curl -sS -X POST \
+            -H "User-Agent: Mozilla/5.0" \
+            --data-urlencode "input@script.js" \
+            "https://www.toptal.com/developers/javascript-minifier/api/raw" \
+            -o js_result.txt
+
+          if [ ! -s js_result.txt ]; then
+            echo "Error: Empty response from JavaScript minifier API"
+            exit 1
+          fi
+
+          if grep -Eq '"errors"[[:space:]]*:' js_result.txt; then
+            echo "JavaScript validation failed:"
+            cat js_result.txt
+            exit 1
+          fi
+
+          echo "JavaScript validation succeeded."
 
   build:
     needs: [test_html, test_js]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - run: echo "A"
+      - name: Build project
+        run: |
+          mkdir -p build/test_data
+          cp room_planning.html base.css build/
+          cp test.json build/test_data/
+          curl -sSf -X POST \
+            -H "User-Agent: Mozilla/5.0" \
+            --data-urlencode "input@script.js" \
+            "https://www.toptal.com/developers/javascript-minifier/api/raw" \
+            -o build/script.js
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: build
+          path: build/
 
   deploy:
     needs: build
