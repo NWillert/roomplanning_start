@@ -1,0 +1,42 @@
+name: CI
+
+on: push
+
+jobs:
+  test_html:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Validate room_planning.html
+        run: |
+          curl -sSf -H "Content-Type: text/html; charset=utf-8" \
+            --data-binary @room_planning.html \
+            "https://validator.w3.org/nu/?out=json" \
+            -o validation_result.json
+
+          cat validation_result.json
+
+          if grep -Eq '"type":[[:space:]]*"error"' validation_result.json; then
+            echo "HTML validation failed: errors found in room_planning.html"
+            exit 1
+          fi
+
+  test_js:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: echo "A"
+
+  build:
+    needs: [test_html, test_js]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: echo "A"
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: echo "A"
