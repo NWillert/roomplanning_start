@@ -1,0 +1,20 @@
+{
+    "weekdays" : ["Montag","Dienstag","Mittwoch","Donnerstag","Freitag"],
+    "rooms": ["Raum 1", "Raum 2", "Raum 3"],
+    "timeslots": ["9","10","11","12","13","14","15","16","17","18"],
+    "events" : {
+        "winf" : {
+            "name" : "Wirtschaftsinformatik",
+            "speaker" : "Prof. Eisenecker",
+            "timeslot" : {"room" : "Raum 1", "weekday" : "Montag", "timeslot" : "9"}
+        },
+        "bwl" : {
+            "name" : "Betriebswirtschaftslehre",
+            "speaker" : "Unbekannt"
+        },
+        "vwl" : {
+            "name" : "Volkswirtschaftslehre",
+            "speaker" : "Unbekannt"
+        }
+    }
+}
