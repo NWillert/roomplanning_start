@@ -149,4 +149,19 @@ function show(id){
 jQuery(document).ready(function(){
 
 });
+function addEvent() {
+  var title = $("#eventTitle").val().trim();
+  var description = $("#eventDescription").val().trim();
+  if (!title) {
+    return;
+  }
+
+  var newEvent = $("#copyableEvent").clone().removeAttr("id");
+  newEvent.find(".event-portlet-header").text(title);
+  newEvent.find(".event-portlet-content").text(description);
+  $(".events").append(newEvent);
+
+  $("#eventTitle").val("");
+  $("#eventDescription").val("");
+}
 
